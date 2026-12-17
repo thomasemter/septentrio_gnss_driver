@@ -1,6 +1,15 @@
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Changelog for package septentrio_gnss_driver
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+1.5.2 (upcoming)
+------------------
+* New features
+    * -
+* Changes
+    * -
+* Fixes
+    * Exclude ROS 1 headers from export under ROS 2 and vice versa (thanks @Plumezz)
+* Contributors: @Plumezz, Claude, Thomas Emter, Tibor Dome, septentrio-users
 
 1.5.1 (2026-12-13)
 ------------------

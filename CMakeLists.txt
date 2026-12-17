@@ -144,6 +144,8 @@ if(catkin_FOUND)
   )
   install(DIRECTORY include/${PROJECT_NAME}/
     DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+    PATTERN "typedefs.hpp" EXCLUDE
+    PATTERN "rosaic_node.hpp" EXCLUDE
   )
   install(DIRECTORY config launch DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION})
   #-------------------------------------------------------------------------------------------------------
@@ -318,6 +320,7 @@ elseif(ament_cmake_FOUND)
 
   install(DIRECTORY include/
     DESTINATION include/
+    PATTERN "*_ros1.hpp" EXCLUDE
   )
 
   install(DIRECTORY launch
