@@ -9,6 +9,8 @@ Changelog for package septentrio_gnss_driver
     * -
 * Fixes
     * Exclude ROS 1 headers from export under ROS 2 and vice versa (thanks @Plumezz)
+    * Possible hang on shutdown right after a reconnect
+    * Write still pending at connection loss cleanup
 * Contributors: @Plumezz, Claude, Thomas Emter, Tibor Dome, septentrio-users
 
 1.5.1 (2026-12-13)

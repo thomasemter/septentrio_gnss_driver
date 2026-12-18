@@ -369,6 +369,15 @@ namespace io {
             if (resolveEc)
                 return false;
 
+            // Close the previous stream explicitly: the destructor of a socket
+            // resets SO_LINGER and would close it with a FIN instead of the RST
+            // of the abortive close (see below), which also keeps the local
+            // port in use for the rebind in connectInternal().
+            if (stream_)
+            {
+                boost::system::error_code ignored_ec;
+                stream_->close(ignored_ec);
+            }
             stream_ = std::make_unique<boost::asio::ip::tcp::socket>(*ioContext_);
 
             node_->log(log_level::INFO, "Connecting to tcp://" +
@@ -430,12 +439,12 @@ namespace io {
             deadline_.expires_at(boost::asio::steady_timer::time_point::max());
             stream_->set_option(boost::asio::ip::tcp::no_delay(true));
 
-            // Abortive close: with SO_LINGER enabled at zero timeout, every
-            // close - the explicit one and the implicit one when stream_ is
-            // recreated on reconnect - sends a RST instead of a FIN. The Rx IP
-            // server ports accept a single client, and a FIN merely leaves the
-            // stale session in CLOSE_WAIT on the Rx, blocking reconnects until
-            // the Rx' own timeout frees the slot.
+            // Abortive close: with SO_LINGER enabled at zero timeout, an
+            // explicit close sends a RST instead of a FIN. The Rx IP server
+            // ports accept a single client, and a FIN merely leaves the stale
+            // session in CLOSE_WAIT on the Rx, blocking reconnects until the
+            // Rx' own timeout frees the slot. Destroying the stream without
+            // closing it first would not do: its destructor resets SO_LINGER.
             stream_->set_option(boost::asio::socket_base::linger(true, 0));
 
             // Remember the local port so a reconnect can reuse the same

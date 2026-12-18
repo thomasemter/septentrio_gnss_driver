@@ -316,14 +316,23 @@ namespace io {
             resync();
 
             ioContext_->restart();
+            // restart() also discards a stop() that close() issued in the
+            // meantime, running the io context would then block forever
+            if (!running_)
+                break;
             ioContext_->run();
             node_->log(log_level::DEBUG, "AsyncManager ioContext terminated.");
 
             connected_ = false;
-            // Flush handlers of the terminated connection so that their errors
-            // cannot stop the io context of the next one
-            ioContext_->restart();
-            ioContext_->poll();
+            // Close the stream to abort the operations still pending on it, then
+            // flush the handlers of the terminated connection so that their
+            // errors cannot stop the io context of the next one. Repeated, since
+            // a flushed handler may itself stop the io context.
+            ioInterface_.close();
+            do
+            {
+                ioContext_->restart();
+            } while (ioContext_->poll() > 0);
 
             if (running_)
             {
@@ -367,6 +376,17 @@ namespace io {
             [this](boost::system::error_code ec, std::size_t /*length*/) {
                 std::string sent = std::move(writeQueue_.front());
                 writeQueue_.pop_front();
+
+                // An aborted write belongs to a connection that is being torn
+                // down, it must not stop the io context of the next one
+                if (ec == boost::asio::error::operation_aborted)
+                {
+                    node_->log(log_level::DEBUG, "AsyncManager aborted sending " +
+                                                     std::to_string(sent.size()) +
+                                                     " bytes to the Rx.");
+                    writeQueue_.clear();
+                    return;
+                }
 
                 if (ec)
                 {
